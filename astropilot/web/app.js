@@ -833,7 +833,7 @@ const PENDING_FIELD_OBSERVATION_VERSION = 2;
 const FIELD_OBSERVATION_LOCK_KEY = "astropilot.fieldObservationLock";
 const FIELD_OBSERVATION_LOCK_VERSION = 2;
 const FIELD_OBSERVATION_PENDING_PREFIX = "astropilot.pendingFieldObservation.";
-const FIELD_OBSERVATION_WEB_LOCK_NAME = "astropilot.fieldObservationLock.acquire" + (globalThis.NightMeritStorageNamespace || "");
+const FIELD_OBSERVATION_WEB_LOCK_NAME = "astropilot.fieldObservationLock.acquire";
 let fieldObservationOperationGeneration = 0;
 let activeFieldObservationOperation = null;
 
@@ -1899,7 +1899,7 @@ function webLocksAvailable() {
 
 // Separate origin storage: localStorage.clear() cannot erase this recovery journal.
 // Every read/write and publication is serialized by the same mandatory Web Lock.
-const FIELD_OBSERVATION_RECOVERY_DB = "fieldObservationRecovery" + (globalThis.NightMeritStorageNamespace || "");
+const FIELD_OBSERVATION_RECOVERY_DB = "fieldObservationRecovery";
 let fieldObservationRecoveryJournal = null;
 let fieldObservationRecoveryResolved = new Set();
 let fieldObservationRecoveryRetired = new Set();
@@ -1968,7 +1968,7 @@ function fieldObservationRecoveryTransaction(value = undefined) {
     const timer = setTimeout(() => finish(new Error("recovery_timeout")), 15000);
     try {
       if (typeof indexedDB === "undefined") throw new Error("recovery_unavailable");
-      const request = indexedDB.open(FIELD_OBSERVATION_RECOVERY_DB, 1);
+      const request = indexedDB.open(FIELD_OBSERVATION_RECOVERY_DB + (globalThis.NightMeritStorageNamespace || ""), 1);
       request.onblocked = () => finish(fieldObservationRecoveryError("recovery_unavailable", new Error("indexeddb_upgrade_blocked")));
       request.onerror = () => finish(fieldObservationRecoveryError("recovery_unavailable", request.error));
       request.onupgradeneeded = () => {
@@ -2104,7 +2104,7 @@ async function withFieldObservationWebLock(callback, operation = null) {
     const options = {mode: "exclusive"};
     if (operation?.abortController?.signal) options.signal = operation.abortController.signal;
     const value = await navigator.locks.request(
-      FIELD_OBSERVATION_WEB_LOCK_NAME,
+      FIELD_OBSERVATION_WEB_LOCK_NAME + (globalThis.NightMeritStorageNamespace || ""),
       options,
       async () => {
         await loadFieldObservationRecoveryUnlocked();
@@ -10179,10 +10179,19 @@ photoElement("submit").addEventListener("click", submitPhotoAddition);
 photoElement("close").addEventListener("click", () => { if (!photoAddition.busy) photoElement("dialog").close(); });
 photoElement("dialog").addEventListener("cancel", event => { if (photoAddition.busy) event.preventDefault(); });
 
-restoreFieldObservationLock();
-restorePendingFieldObservationInventory();
-if (restorePendingAcceptanceAttempt()) showUnresolvedAcceptance();
-else loadConfiguration();
+function initializeStoredSession() {
+  try { applyUiMode(localStorage.getItem(UI_MODE_KEY)); } catch (_) {}
+  restoreFieldObservationLock();
+  restorePendingFieldObservationInventory();
+  if (restorePendingAcceptanceAttempt()) showUnresolvedAcceptance();
+  else loadConfiguration();
+}
+if (globalThis.NightMeritStorageReady) {
+  globalThis.NightMeritStorageReady.then(available => {
+    if (available) initializeStoredSession();
+    else loadConfiguration(); // Fetch guard reports the durable identity refusal.
+  });
+} else initializeStoredSession();
 
 // Age a displayed verification without turning an old result into a fresh one.
 setInterval(() => { if (ui.mission.open) renderSavedMissionWeather(); }, 60000);
