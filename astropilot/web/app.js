@@ -1,4 +1,6 @@
 "use strict";
+// Bound once by session-context.js; unmanaged development keeps legacy storage.
+const localStorage = globalThis.NightMeritStorage || globalThis.localStorage;
 if (!globalThis.NightMeritTime) {
   const notice = document.createElement('p');
   notice.setAttribute('role', 'alert');
@@ -54,7 +56,9 @@ function initializeUiMode() {
     try { localStorage.setItem(UI_MODE_KEY, mode); } catch (_) {}
   });
   window.addEventListener("storage", event => {
-    if (event.storageArea && event.storageArea !== localStorage) return;
+    if (!globalThis.NightMeritStorageEvent && event.storageArea && event.storageArea !== localStorage) return;
+    event = globalThis.NightMeritStorageEvent ? globalThis.NightMeritStorageEvent(event) : event;
+    if (!event) return;
     if (event.key === UI_MODE_KEY || event.key === null) applyUiMode(event.newValue);
   });
 }
@@ -1129,6 +1133,8 @@ function invalidateCurrentDecisionForSiteChange() {
   syncFieldObservationContext(); // Preserve draft, pending payload and UUID; block the old editor.
 }
 async function handleDecisionSiteStorageEvent(event) {
+  event = globalThis.NightMeritStorageEvent ? globalThis.NightMeritStorageEvent(event) : event;
+  if (!event) return;
   if (event.key !== DECISION_SITE_STORAGE_KEY && event.key !== null) return;
   if (state.configuration && event.key !== null && event.newValue === decisionSiteFingerprint()
       && !state.decisionSiteReloadRequired
@@ -1962,7 +1968,7 @@ function fieldObservationRecoveryTransaction(value = undefined) {
     const timer = setTimeout(() => finish(new Error("recovery_timeout")), 15000);
     try {
       if (typeof indexedDB === "undefined") throw new Error("recovery_unavailable");
-      const request = indexedDB.open(FIELD_OBSERVATION_RECOVERY_DB, 1);
+      const request = indexedDB.open(FIELD_OBSERVATION_RECOVERY_DB + (globalThis.NightMeritStorageNamespace || ""), 1);
       request.onblocked = () => finish(fieldObservationRecoveryError("recovery_unavailable", new Error("indexeddb_upgrade_blocked")));
       request.onerror = () => finish(fieldObservationRecoveryError("recovery_unavailable", request.error));
       request.onupgradeneeded = () => {
@@ -2098,7 +2104,7 @@ async function withFieldObservationWebLock(callback, operation = null) {
     const options = {mode: "exclusive"};
     if (operation?.abortController?.signal) options.signal = operation.abortController.signal;
     const value = await navigator.locks.request(
-      FIELD_OBSERVATION_WEB_LOCK_NAME,
+      FIELD_OBSERVATION_WEB_LOCK_NAME + (globalThis.NightMeritStorageNamespace || ""),
       options,
       async () => {
         await loadFieldObservationRecoveryUnlocked();
@@ -4071,6 +4077,8 @@ async function abandonFieldObservationLock() {
 }
 
 function handleFieldObservationStorageEvent(event) {
+  event = globalThis.NightMeritStorageEvent ? globalThis.NightMeritStorageEvent(event) : event;
+  if (!event) return;
   const lock = state.fieldObservationLock;
   const watchedKeys = lock?.status === "multiple_pending"
     ? lock.entries.map((entry) => entry.key) : [lock?.key];
@@ -10171,10 +10179,19 @@ photoElement("submit").addEventListener("click", submitPhotoAddition);
 photoElement("close").addEventListener("click", () => { if (!photoAddition.busy) photoElement("dialog").close(); });
 photoElement("dialog").addEventListener("cancel", event => { if (photoAddition.busy) event.preventDefault(); });
 
-restoreFieldObservationLock();
-restorePendingFieldObservationInventory();
-if (restorePendingAcceptanceAttempt()) showUnresolvedAcceptance();
-else loadConfiguration();
+function initializeStoredSession() {
+  try { applyUiMode(localStorage.getItem(UI_MODE_KEY)); } catch (_) {}
+  restoreFieldObservationLock();
+  restorePendingFieldObservationInventory();
+  if (restorePendingAcceptanceAttempt()) showUnresolvedAcceptance();
+  else loadConfiguration();
+}
+if (globalThis.NightMeritStorageReady) {
+  globalThis.NightMeritStorageReady.then(available => {
+    if (available) initializeStoredSession();
+    else loadConfiguration(); // Fetch guard reports the durable identity refusal.
+  });
+} else initializeStoredSession();
 
 // Age a displayed verification without turning an old result into a fresh one.
 setInterval(() => { if (ui.mission.open) renderSavedMissionWeather(); }, 60000);
