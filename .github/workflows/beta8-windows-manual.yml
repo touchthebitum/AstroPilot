@@ -159,5 +159,5 @@ jobs:
           }
           uv sync --locked --extra test
           if ($LASTEXITCODE -ne 0) { throw 'Test dependencies failed' }
-          uv run --locked --no-sync python -m pytest -q tests/architecture/test_windows_candidate_artifacts.py tests/architecture/test_windows_installer_contract.py
+          uv run --locked --no-sync python -m pytest -q tests/architecture/test_windows_candidate_artifacts.py tests/architecture/test_windows_installer_contract.py tests/api/test_private_kit_context.py tests/api/test_copy_identity.py tests/api/test_windows_copy_identity.py
           if ($LASTEXITCODE -ne 0) { throw 'Artifact export regressions failed' }

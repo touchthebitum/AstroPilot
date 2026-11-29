@@ -2149,7 +2149,10 @@ def create_app(
     launch_session = LaunchSession.from_environment()
     from astropilot.copy_identity import capture_copy_identity, identity_script
     from astropilot.demo_mode import context as demo_context
-    copy_identity = capture_copy_identity(launch_session, demonstration=demo_context()["enabled"])
+    copy_identity = capture_copy_identity(
+        launch_session, demonstration=demo_context()["enabled"],
+        build=build_identifier(), data_directory=os.path.abspath(get_user_data_dir()),
+    )
     resolved_service = None
     guardian_adapter = None
     renewal_enabled = (os.environ.get("ASTROPILOT_GUARDIAN_EXPLICIT_RENEWAL") == "1"

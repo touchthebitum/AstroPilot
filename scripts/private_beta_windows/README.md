@@ -29,6 +29,13 @@ application in `NIGHTMERIT_PRIVATE_COPY_CONTEXT`. The app validates it again
 against its runtime build and actual guest data path. The app must never use
 host paths to choose a profile, open a file, launch a command or import data.
 
+The main application and offline assistant capture this validated context at
+startup for their copy banner: `Essai isolé Windows` for the per-kit profile,
+or `Bêta privée Windows` for explicit stable storage, followed by the host kit
+folder name. These labels describe the launcher storage mode, not whether the
+restored records are fictitious or personal, nor the current weather mode.
+Invalid context remains unidentified. Mac managed-session identity is unchanged.
+
 If context is absent or malformed, the actual profile remains unchanged and
 the app explicitly reports that host copy identification is unavailable.
 Context is not included in the exported operator report. As before, the WSB
