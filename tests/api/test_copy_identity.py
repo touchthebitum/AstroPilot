@@ -60,8 +60,8 @@ def test_kind_without_managed_launcher_is_unknown(monkeypatch):
 def test_every_page_keeps_identity_outside_screen_navigation():
     web=Path(__file__).resolve().parents[2]/'astropilot/web'
     for page in web.glob('*.html'):
-        assert page.read_text().count('/ui/copy-identity.js')==1,page.name
-    script=(web/'copy-identity.js').read_text()
+        assert page.read_text(encoding='utf-8').count('/ui/copy-identity.js')==1,page.name
+    script=(web/'copy-identity.js').read_text(encoding='utf-8')
     assert 'document.body.prepend(banner)' in script
     assert 'textContent' in script and 'innerHTML' not in script
     assert 'fetch(' not in script and 'localStorage' not in script

@@ -1,7 +1,8 @@
 "use strict";
 (() => {
   const identity = globalThis.NightMeritCopyIdentity || {};
-  const labels = {personal:'Personnel', fictitious:'Essai fictif', demonstration:'Essai fictif — météo simulée'};
+  const labels = {personal:'Personnel', fictitious:'Essai fictif', demonstration:'Essai fictif — météo simulée',
+    private_isolated:'Essai isolé Windows', private_stable:'Bêta privée Windows'};
   const kind = Object.prototype.hasOwnProperty.call(labels, identity.kind) ? identity.kind : 'unidentified';
   const label = kind === 'fictitious' && identity.weather_mode === 'real'
     ? 'Essai fictif — prévisions réelles' : labels[kind] || 'Copie non identifiée';
