@@ -1,0 +1,64 @@
+Windows native isolated launcher — 2026-12-01
+
+Scope
+Optional --runtime native launcher templates, rendered into a new staging folder.
+The existing Windows Sandbox launcher stays the default. Native stable/shared
+storage is refused. No application/domain code, dependency or release change.
+
+Failure and intervention
+Fresh native trials K/L/M initially displayed a gray page. M recorded Chromium
+sandbox error 44 (CreateAppContainer) and NetworkService restarted with sandbox
+kind none. The UI recovering after reload did not establish protected startup.
+In N, before launching Chromium, the read-only Shell query for CSIDL_LOCAL_APPDATA
+returned HRESULT 0x80070002 and an empty path, even though the separate LOCALAPPDATA
+environment directory existed. Creating USERPROFILE/AppData/Local inside N made
+the same query succeed. The first browser launch then rendered NightMerit without
+reload, with NetworkService --service-sandbox-type=network.
+
+O confirmation
+O was extracted anew from the checked 33b57be application ZIP, with a new browser
+profile and regenerated hash-bound CMD launchers. No manual AppData directory
+creation. LANCER-TEST-WINDOWS.cmd rendered the UI on first launch without reload.
+NetworkService used sandbox kind network. Its log had no Network service crashed
+message, and Local State had no network_service_failed_launch_major_version.
+This supports the isolated-profile directory preparation as the cause of the
+observed AppContainer failure; individual Windows internals were not traced.
+
+Guards
+Fixed bootstrap checks the three reviewed scripts. Native startup checks payload
+manifest, local folder identity, per-copy session, restored profile, loopback
+listener ownership and copy banner before opening Chromium. Explicit browser
+preparation grants only read/execute within the supplied browser subtree to the
+two Windows AppContainer SIDs, recording before/after ACLs. No elevation, parent
+or data-directory ACL change, deny removal or disabled browser sandbox.
+Both native entry points prepare AppData/Local and AppData/Roaming below the
+isolated USERPROFILE. Paths from personal profiles are not used as a fallback.
+
+Data and stop checks
+N and O retained two SII plans (23/24 November), three forecast archives,
+preparation 20 min / flats 5 min, OIII 2400 s / SII 1500 s, and no extra credit.
+Ten imported files remained SHA-256 identical. Three technical cursor/lock files
+were created. Both copies stopped with zero owned processes and no listener on
+the test port. No weather collection or new session was launched.
+The Windows backup's real archive is from 29 November 20:11 Europe/Zurich; it is
+not the earlier Mac 17:33 archive. No original kit, frozen beta8, personal profile
+or Ou4 was modified. Raw logs/profile data remain local, outside this PR.
+
+Validation and limits
+Local Python tests for rendering/bootstraps/browser parsing: 8 passed, 11 native
+Windows cases skipped. The new Shell-folder regression's exact preparation block
+was also exercised directly on Windows PowerShell in a new fixture: SHELL_FOLDER_OK.
+The PR adds a Python 3.13 Windows CI job for all native launcher tests, using inert
+temporary payload fixtures (no NightMerit/Chromium launch or real profile access).
+Other project-dependent local tests could not collect in the available Python
+3.11 environment (missing tzdata); their validation is left to normal CI.
+N/O: Windows 11 build 26300, Chromium for Testing 155.0.8059.79, application binary
+33b57be61c768e7282c71a600269875fe851de5c plus local launcher templates. The new PR
+commit is not a rebuilt or signed application. No multi-machine qualification,
+release publication, signing or notarization is asserted.
+
+Local evidence archive fingerprints (SHA-256)
+N/PREUVES-N.zip: f54c66ce1ccc5671857bbddbb6bb86a768c5f71abd8a8bb1afe58b5ae888cd25
+N/RESULTAT-N.json: 37119a616c1eee01946700dadb9955a48c0d520e438030f738a367834bd0ebc4
+O/PREUVES-O.zip: c6164c05540712d60309e08bae9249d7fe50da80635c76c3f27efd0ee14f027b
+O/RESULTAT-O.json: 6d65b5e0ec9bc82f2575e444a6106891bff36a781e5229d5c4c24c4dc7cc5b6c
