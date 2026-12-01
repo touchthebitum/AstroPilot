@@ -101,6 +101,25 @@ jobs:
           tests/architecture/test_opportunity_alert_host_status_integration.py
           tests/architecture/test_opportunity_alert_host_v1.py
 
+  private-windows-native-launcher:
+    name: Private Windows native launcher
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.13"
+          version: "0.12.5"
+          enable-cache: true
+      - name: Install project and test dependencies
+        run: uv sync --locked --extra test
+      - name: Validate native launcher with inert temporary fixtures
+        run: >-
+          uv run --locked --no-sync python -m pytest -q
+          tests/architecture/test_native_windows_launcher.py
+
   guardian-portable-transport:
     name: Guardian transport and supervision ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -156,7 +175,7 @@ jobs:
             throw 'Expected all 11 profile recovery regressions to execute and pass without skips.'
           }
           $observationsReport = Join-Path $env:RUNNER_TEMP 'saved-observations.xml'
-          uv run --locked --no-sync python -m pytest -q tests/api/test_analysis_history.py tests/api/test_saved_observation_catalogue.py tests/api/test_outcome_evaluation_ui.py tests/api/test_data_context.py tests/api/test_runtime_identity.py tests/api/test_private_kit_context.py tests/api/test_profile_backup.py tests/api/test_profile_transfer_ui.py tests/architecture/test_private_macos_launcher.py tests/architecture/test_private_windows_browser.py tests/api/test_stable_beta_data.py tests/architecture/test_stable_beta_native.py --junitxml="$observationsReport"
+          uv run --locked --no-sync python -m pytest -q tests/api/test_analysis_history.py tests/api/test_saved_observation_catalogue.py tests/api/test_outcome_evaluation_ui.py tests/api/test_data_context.py tests/api/test_runtime_identity.py tests/api/test_private_kit_context.py tests/api/test_profile_backup.py tests/api/test_profile_transfer_ui.py tests/architecture/test_private_macos_launcher.py tests/architecture/test_private_windows_browser.py tests/architecture/test_native_windows_launcher.py tests/api/test_stable_beta_data.py tests/architecture/test_stable_beta_native.py --junitxml="$observationsReport"
           if ($LASTEXITCODE -ne 0) { throw 'Saved observation catalogue and comparison UI regressions failed' }
       - name: Validate Windows host copy context with native PowerShell 5.1
         if: runner.os == 'Windows'
