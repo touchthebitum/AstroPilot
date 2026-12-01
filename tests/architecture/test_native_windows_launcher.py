@@ -136,7 +136,7 @@ def test_browser_acl_preparation_preserves_content_and_other_acls_and_verifier_l
 $parentBefore=(Get-Acl -LiteralPath (Split-Path -Parent $kit)).Sddl
 $kitBefore=(Get-Acl -LiteralPath $kit).Sddl
 $profileBefore=(Get-Acl -LiteralPath (Join-Path $kit 'DONNEES-FICTIVES/profil')).Sddl
-& (Join-Path $kit 'Audit/native-browser-permissions.ps1')|Out-Null
+& (Join-Path $kit 'Audit/native-browser-permissions.ps1') 6>$null | Out-Null
 $runtimeBefore=@(Get-ChildItem -LiteralPath (Join-Path $kit 'runtime-native') -Recurse -Force | Select-Object -ExpandProperty FullName)
 & (Join-Path $kit 'Audit/native-controller.ps1') -Mode Verifier|Out-Null
 $runtimeAfter=@(Get-ChildItem -LiteralPath (Join-Path $kit 'runtime-native') -Recurse -Force | Select-Object -ExpandProperty FullName)
