@@ -61,7 +61,11 @@ native_only = pytest.mark.skipif(os.name != 'nt', reason='Requires Windows Power
 
 
 def ps(code, *, kit):
-    env = dict(os.environ, NM_NATIVE_TEST_KIT=str(kit))
+    # Python launched by pwsh inherits its PowerShell 7 module paths. Windows
+    # PowerShell 5.1 must rebuild its own paths to load Security/Get-Acl.
+    # Filter case-insensitively: os.environ keys are uppercased on Windows.
+    env = {key: value for key, value in os.environ.items() if key.casefold() != 'psmodulepath'}
+    env['NM_NATIVE_TEST_KIT'] = str(kit)
     result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
                              "$ErrorActionPreference='Stop';$kit=$env:NM_NATIVE_TEST_KIT;" + code],
                             capture_output=True, text=True, encoding='utf-8', errors='replace', env=env, timeout=60)
