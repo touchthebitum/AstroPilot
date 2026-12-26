@@ -17,7 +17,7 @@ function addProjectGoalGuidance(row, intent, goal, input) {
     box.append(intro);row.insertBefore(box,goal);return;
   }
   intro.textContent=`Repère indicatif pour commencer : ${advice.min_hours} à ${advice.max_hours} h avec ce filtre, sur une ou plusieurs nuits. Le résultat n’est pas garanti.`;
-  const use=document.createElement('button');use.type='button';use.className='primary-button';use.textContent=`Utiliser cet objectif conseillé : ${advice.suggested_hours} h`;
+  const use=document.createElement('button');use.type='button';use.className='secondary-button';use.textContent=`Utiliser cet objectif conseillé : ${advice.suggested_hours} h`;
   const manual=document.createElement('button');manual.type='button';manual.className='secondary-button';manual.textContent='Choisir une autre durée';
   const status=document.createElement('p');status.setAttribute('aria-live','polite');
   row.dataset.goalChoice=input.value?'chosen':'pending';

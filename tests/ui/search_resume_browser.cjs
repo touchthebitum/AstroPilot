@@ -52,10 +52,17 @@ const base={status:'available',decision_id:'summary-fictitious',catalog_key:'Ros
     applyUiMode(mode);state.refusedSearchResume=null;state.configuration=structuredClone(config);state.configurationDraft=draftFromConfiguration(state.configuration);state.selectedProjectId=null;state.acceptedMission=null;state.savedMissions=[];state.currentDecision=null;state.pendingAcceptanceAttempt=null;state.acceptanceBlocked=false;state.decisionSiteReloadRequired=false;await setDiscoveryMode(false);prefillConfiguration();setView('availability');
    },{config,mode});
    assert.equal(await resume.isVisible(),false);
-   if(mode==='simple')await page.locator('#beginner-project').selectOption('__nightmerit_compare_projects__');else await page.locator('#compare-projects').check();
+   if(mode==='simple'){
+    await page.locator('#beginner-project').selectOption('__nightmerit_compare_projects__');
+    await page.locator('#beginner-target-next').click();
+   } else await page.locator('#compare-projects').check();
    await page.locator('input[name="availability-mode"][value="fixed_window"]').check();
    // These operational fields live inside a disclosure: expose it before editing.
-   await page.locator('#availability-preparation-minutes').evaluate(el=>el.closest('details').open=true);
+   await page.locator('#availability-preparation-minutes').evaluate(el=>{
+    el.closest('details').open=true;
+    const context=el.closest('#beginner-context-details');
+    if(context)context.open=true;
+   });
    await page.locator('#availability-start').fill('2026-11-21T20:00');await page.locator('#availability-end').fill('2026-11-21T23:30');
    await page.locator('#availability-preparation-minutes').fill('20');await page.locator('#availability-flats-minutes').fill('5');
    const protectedBefore=await counters(),count=requests();
@@ -68,10 +75,14 @@ const base={status:'available',decision_id:'summary-fictitious',catalog_key:'Ros
    await page.locator('#availability-start').fill('2026-11-21T21:00');await page.locator('#availability-preparation-minutes').fill('25');await page.locator('#availability-flats-minutes').fill('6');
    assert.match(await resume.innerText(),/21:00.*23:30/);assert.match(await resume.innerText(),/Préparation : 25 min · Flats : 6 min/);assert.equal(requests(),count+1);assert.equal(await counters(),protectedBefore);
    if(mode==='simple'){
+    await page.locator('#beginner-target-back').click();
     await page.locator('#beginner-project').selectOption('Rosette');
+    await page.locator('#beginner-target-next').click();
     await page.waitForFunction(()=>!state.compareProjects&&state.selectedProjectId==='Rosette');
     assert.match(await resume.innerText(),/Projet : Rosette/);
+    await page.locator('#beginner-target-back').click();
     await page.locator('#beginner-project').selectOption('__nightmerit_compare_projects__');
+    await page.locator('#beginner-target-next').click();
     await page.waitForFunction(()=>state.compareProjects);
     assert.match(await resume.innerText(),/Comparaison de mes projets/);assert.equal(requests(),count+1);
    }

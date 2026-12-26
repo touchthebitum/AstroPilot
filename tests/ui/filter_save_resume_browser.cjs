@@ -84,8 +84,13 @@ const base={status:'available',decision_id:'summary-fictitious',catalog_key:'Ros
     applyUiMode('simple');state.refusedSearchResume=null;state.configuration=structuredClone(config);state.configurationDraft=draftFromConfiguration(state.configuration);state.selectedProjectId=null;state.acceptedMission=null;state.savedMissions=[];state.currentDecision=null;state.pendingAcceptanceAttempt=null;state.acceptanceBlocked=false;state.decisionSiteReloadRequired=false;await setDiscoveryMode(false);prefillConfiguration();setView('availability');
    },config);
    await page.locator('#beginner-project').selectOption(targeted?'Rosette':'__nightmerit_compare_projects__');
+   await page.locator('#beginner-target-next').click();
    await page.locator('input[name="availability-mode"][value="fixed_window"]').check();
-   await page.locator('#availability-preparation-minutes').evaluate(el=>el.closest('details').open=true);
+   await page.locator('#availability-preparation-minutes').evaluate(el=>{
+    el.closest('details').open=true;
+    const context=el.closest('#beginner-context-details');
+    if(context)context.open=true;
+   });
    await page.locator('#availability-start').fill('2026-11-21T20:00');await page.locator('#availability-end').fill('2026-11-21T23:30');
    await page.locator('#availability-preparation-minutes').fill('20');await page.locator('#availability-flats-minutes').fill('5');
    const protectedBefore=await snapshot();

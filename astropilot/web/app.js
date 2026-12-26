@@ -6604,14 +6604,14 @@ function navigateGuidedProjects() {
   if (renderProjects()) setView("projects");
 }
 
-function configurationDraftMatchesSaved() {
+function configurationDraftMatchesSaved(configuration = state.configuration) {
   const comparable = draft => ({
     site: draft.site ? {name:draft.site.name, latitude:draft.site.latitude,
       longitude:draft.site.longitude, bortle:draft.site.bortle} : null,
     equipment: draft.equipment, projects: draft.projects,
   });
   return JSON.stringify(comparable(state.configurationDraft))
-    === JSON.stringify(comparable(draftFromConfiguration(state.configuration)));
+    === JSON.stringify(comparable(draftFromConfiguration(configuration)));
 }
 
 function prepareGuidedSession({saveDraft = false, projectId} = {}) {
@@ -7496,14 +7496,26 @@ async function saveConfiguration({ afterSave = null } = {}) {
   button.disabled = true;
   showFormError("");
   const generation = beginConfigurationOperation();
+  const creatingBeforeFilters = Boolean(afterSave && !state.configuration?.configured);
   try {
-    const response = await fetch("/v1/configuration", {
+    let response = await fetch("/v1/configuration", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(configurationPayload()),
     });
-    const payload = await response.json().catch(() => ({}));
+    let payload = response.ok ? await response.json() : await response.json().catch(() => ({}));
     if (!configurationOperationIsCurrent(generation)) return;
+    // A first save can reach disk before its reply is lost. Resume only an identical saved draft.
+    if (creatingBeforeFilters && response.status === 409 && payload?.detail?.code === "configuration_revision_conflict"
+        && configurationOwnsNavigation(generation)) {
+      const read = await fetch("/v1/configuration", { cache: "no-store" });
+      const saved = read.ok ? await read.json() : null;
+      if (!configurationOperationIsCurrent(generation) || !configurationOwnsNavigation(generation)) return;
+      if (saved?.configured && configurationDraftMatchesSaved(saved)) {
+        response = read;
+        payload = saved;
+      }
+    }
     const detail = payload?.detail;
     if (!response.ok) {
       if (!configurationOwnsNavigation(generation)) return;
@@ -7548,6 +7560,10 @@ async function saveConfiguration({ afterSave = null } = {}) {
   } catch (_error) {
     if (!configurationOperationIsCurrent(generation)) return;
     if (!configurationOwnsNavigation(generation)) return;
+    if (afterSave && state.view === "equipment") {
+      showFormError("Connexion interrompue. Votre saisie est conservée. Réessayez avec « Continuer vers les filtres ».");
+      return;
+    }
     showFormError("Connexion impossible pendant l’enregistrement. Vérifiez vos informations puis réessayez.");
     setView("review");
   } finally {
@@ -9007,6 +9023,7 @@ document.querySelector("#site-next").addEventListener("click", () => {
     const longitude = document.querySelector("#site-longitude");
     if (!latitude.value.trim() || !longitude.value.trim()
         || error.includes("latitude") || error.includes("longitude")) {
+      document.querySelector("#site-options").open = true;
       latitude.closest("details").open = true;
       (!latitude.value.trim() || error.includes("latitude") ? latitude : longitude).focus();
     }

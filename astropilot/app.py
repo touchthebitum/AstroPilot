@@ -2148,9 +2148,9 @@ def create_app(
     from astropilot.launcher_context import LaunchSession, DIAGNOSTIC_ROUTES, blocked_response
     launch_session = LaunchSession.from_environment()
     from astropilot.copy_identity import capture_copy_identity, identity_script
-    from astropilot.demo_mode import context as demo_context
+    from astropilot.demo_mode import context as demo_runtime_context
     copy_identity = capture_copy_identity(
-        launch_session, demonstration=demo_context()["enabled"],
+        launch_session, demonstration=demo_runtime_context()["enabled"],
         build=build_identifier(), data_directory=os.path.abspath(get_user_data_dir()),
     )
     resolved_service = None
@@ -2760,6 +2760,9 @@ def create_app(
 
     @application.get("/v1/locations", summary="Search a locality without saving a profile")
     def search_locations(name: str = Query(min_length=2, max_length=100)):
+        if demo_runtime_context()["enabled"]:
+            from astropilot.demo_mode import demo_locations
+            return {"results": demo_locations(name), "provider": "NightMerit — localités de démonstration"}
         from astropilot.location_search import find_locations
         try:
             return {"results": find_locations(name), "provider": "Open-Meteo / GeoNames"}

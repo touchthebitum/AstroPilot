@@ -36,6 +36,26 @@ def test_simulated_weather_has_own_provider_and_current_dates(tmp_path, monkeypa
     assert set(weather.payload['hourly']['relative_humidity_2m'])=={50}
     assert weather.hour_count==192
 
+def test_demo_localities_are_offline_and_do_not_save_a_profile(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from astropilot.app import create_app
+
+    root = tmp_path / "demo"
+    monkeypatch.setenv("ASTROPILOT_DATA_DIR", str(root))
+    monkeypatch.setattr("astropilot.location_search.find_locations",
+                        lambda _: pytest.fail("Demo must not call the real geocoder"))
+    demo_mode.prepare_profile(root)
+    with TestClient(create_app()) as client:
+        match = client.get("/v1/locations", params={"name": "saxon, suisse"})
+        assert match.json() == {
+            "provider": "NightMerit — localités de démonstration",
+            "results": [{"label": "Saxon — Canton du Valais — Suisse",
+                         "latitude": 46.14937, "longitude": 7.17514}],
+        }
+        assert client.get("/v1/locations", params={"name": "Buttes"}).json()["results"] == []
+    assert not (root / "user_profile.json").exists()
+
+
 def test_invalid_marker_and_relative_path_refused(tmp_path):
     with pytest.raises(ValueError):demo_mode.prepare_profile(Path('relative'))
     root=tmp_path/'bad';root.mkdir();(root/demo_mode.MARKER).write_text('{}')

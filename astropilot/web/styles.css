@@ -1072,23 +1072,12 @@ body.layout-nightline .page-footer { color: var(--muted); }
 #photos-dialog input:focus-visible, #photos-dialog select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 @media (max-width: 600px) { #photos-dialog .form-grid.two-columns { grid-template-columns: 1fr; } #photos-dialog { padding: 20px; } }
 
-/* Fil conducteur: four stable stages, without a parallel application state. */
-#beginner-guide { grid-column: 1; grid-row: 1 / span 3; align-self: start; padding: 24px 12px; }
-#beginner-guide ol { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 28px; }
-#beginner-guide li { display: grid; grid-template-columns: 32px 1fr; column-gap: 10px; color: var(--muted); }
-#beginner-guide li small { grid-column: 2; }
-#beginner-guide .beginner-number { grid-row: span 2; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--night-soft); }
-#beginner-guide li.active { color: var(--ink); }
-#beginner-guide li.active .beginner-number { background: var(--cyan); color: var(--night); }
-body.beginner-layout main.shell { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; max-width: 1280px; align-items: start; }
-body.beginner-layout main.shell > :not(#beginner-guide) { grid-column: 2; min-width: 0; width: 100%; margin-left: 0; margin-right: 0; }
-body.beginner-layout .availability-panel, body.beginner-layout .onboarding { max-width: none; }
-#beginner-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 22px 0; }
-#beginner-choice > label:not(#beginner-project-wrap) { display: flex; align-items: center; gap: 10px; padding: 16px; border: 1px solid var(--line-bright); border-radius: 12px; }
-#beginner-project-wrap { grid-column: 1 / -1; }
-#beginner-choice input { width: 24px; height: 24px; flex-shrink: 0; accent-color: var(--cyan); }
+/* One reading column in Beginner mode. */
+body.beginner-layout .availability-panel,
+body.beginner-layout .onboarding { max-width: 740px; }
+#beginner-choice { margin: 22px 0; }
 #beginner-choice select { width: 100%; margin-top: 8px; min-height: 44px; padding: 12px; background: var(--panel-strong); color: var(--ink); border: 1px solid var(--line-bright); border-radius: 9px; font: inherit; }
-#beginner-context-details { margin-bottom: 20px; }
+#beginner-context-details { margin-top: 20px; }
 #beginner-saved-missions { margin: 22px 0; }
 #beginner-tri { display: grid; gap: 16px; }
 #beginner-tri h3, #beginner-tri p { margin: 0; }
@@ -1097,8 +1086,6 @@ body.beginner-layout .availability-panel, body.beginner-layout .onboarding { max
 .beginner-help-button { display: inline-grid; place-items: center; border: 1px solid var(--line-bright); color: var(--ink); background: var(--night-soft); border-radius: 50%; min-width: 32px; min-height: 32px; margin: 4px 8px; }
 #beginner-help { position: fixed; z-index: 10000; max-width: min(320px, calc(100vw - 16px)); background: var(--panel-strong); color: var(--ink); border: 1px solid var(--line-bright); border-radius: 10px; padding: 14px; box-shadow: var(--shadow); }
 html[data-ui-mode="simple"] body.beginner-layout #message-details,
-html[data-ui-mode="simple"] body.beginner-layout #decision-metrics,
-html[data-ui-mode="simple"] body.beginner-layout .insights,
 html[data-ui-mode="simple"] body.beginner-layout #equipment-catalogue,
 html[data-ui-mode="simple"] body.beginner-layout #target-suggestions > details,
 html[data-ui-mode="simple"] body.beginner-layout #session-intent,
@@ -1118,7 +1105,7 @@ html[data-ui-mode="simple"] body.beginner-layout .mission-overview > :last-child
 html[data-ui-mode="simple"] body.beginner-layout .observation-advanced-grid > label:has(#observation-hfr),
 html[data-ui-mode="simple"] body.beginner-layout .observation-advanced-grid > label:has(#observation-hfr-unit),
 html[data-ui-mode="simple"] body.beginner-layout .observation-advanced-grid > label:has(#observation-guiding-rms) { display: none; }
-html[data-ui-mode="pro"] #beginner-tri, html[data-ui-mode="pro"] #beginner-guide,
+html[data-ui-mode="pro"] #beginner-tri,
 html[data-ui-mode="pro"] #beginner-choice, html[data-ui-mode="pro"] .beginner-help-button { display: none; }
 html[data-ui-mode="simple"] body.beginner-layout .mission-overview { grid-template-columns: 1fr 1fr; }
 html[data-ui-mode="simple"] body.beginner-layout #session-start.secondary-button { display: none; }
@@ -1126,18 +1113,6 @@ html[data-ui-mode="simple"] body.beginner-layout #session-close-actions .primary
 html[data-ui-mode="simple"] body.beginner-layout #session-interrupt { margin-top: 12px; }
 html[data-ui-mode="simple"] body.beginner-layout .insight-grid { grid-template-columns: 1fr; }
 html[data-ui-mode="simple"] body.beginner-layout .project-summary { display: none; }
-@media (max-width: 760px) {
- body.beginner-layout main.shell { grid-template-columns: minmax(0,1fr); gap: 18px; }
- body.beginner-layout main.shell > :not(#beginner-guide) { grid-column: 1; }
- #beginner-guide { grid-column: 1; grid-row: auto; padding: 12px 0; }
- #beginner-guide > p { display: none; }
- #beginner-guide ol { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; margin: 0; }
- #beginner-guide li { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
- #beginner-guide li small { display: none; }
- #beginner-guide li strong { font-size: 11px; font-weight: 500; }
- #beginner-choice { grid-template-columns: 1fr; }
- .beginner-help-button { min-width: 44px; min-height: 44px; }
-}
 /* Keep the optional context out of the main reading path. */
 html[data-ui-mode="simple"] body.beginner-layout #availability-altitude-guidance,
 html[data-ui-mode="simple"] body.beginner-layout .page-footer [data-open-analysis-history] { display: none !important; }
@@ -1232,3 +1207,40 @@ html[data-ui-mode="simple"] #project-create:not([open]) { display: none; }
 .manual-start-actions button { white-space: normal; max-width: 100%; }
 #manual-start-dialog :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 600px) { .manual-start-actions { flex-direction: column; } .manual-start-actions button { width: 100%; } }
+
+/* Keep warnings and form errors in view. Disclose supporting material on request. */
+html[data-ui-mode="pro"] :is(.beginner-disclosure, #site-options) { display: contents; }
+html[data-ui-mode="pro"] :is(.beginner-disclosure, #site-options) > summary { display: none; }
+body.beginner-layout :is(.beginner-disclosure, #site-options) > summary {
+  color: var(--cyan);
+  cursor: pointer;
+  padding-block: 12px;
+}
+body.beginner-layout #site-options { margin-block: 8px; }
+body.beginner-layout #site-step :is(.eyebrow, .step-intro, #site-summary, label[for="site-bortle"] > small:not([id])),
+body.beginner-layout :is(#availability-intro, .availability-heading > .state-kicker, .availability-modes label small),
+body.beginner-layout #decision-essential :is(.target-label, .catalog-key, [aria-labelledby="duration-title"]),
+body.beginner-layout #terrain-title,
+body.beginner-layout label[for="session-choice"]:has(+ select[hidden]),
+body.beginner-layout #mission-extra .mission-section-heading > span { display: none; }
+body.beginner-layout #decision-extra > summary,
+body.beginner-layout #decision-extra-reason { padding-inline: 24px; }
+body.beginner-layout #decision-extra-reason:empty { display: none; }
+body.beginner-layout #decision-essential .decision-footer > div:first-child:not(:has(> :not([hidden]))) { display: none; }
+body.beginner-layout #decision-essential .decision-actions { flex: 0 1 auto; }
+body.beginner-layout #terrain-extra { margin-block: 12px; }
+html:not([data-guided-view="recommendation"]) body.beginner-layout #terrain-extra { display: none; }
+body.beginner-layout #mission-extra { padding-inline: 24px; }
+body.beginner-layout #mission-extra .mission-columns { margin-inline: -24px; }
+
+body.beginner-layout :is(#location-status, #location-results, #geolocation-message):empty { display: none; }
+body.beginner-layout #operational-timing { margin-top: 12px; }
+
+/* The target screen and the time form share inputs without clearing the draft. */
+#availability-step[data-beginner-step="target"] :is(
+  #discovery-filters, #choice-filters-next, #choice-hours-back, .availability-modes,
+  .availability-fields, .availability-actions, #availability-overnight-hint,
+  #search-resume, #availability-site-timezone, #availability-timezone-warning
+) { display: none; }
+#availability-step[data-beginner-step="filters"] #beginner-context-details { display: none; }
+#beginner-target-back { margin-bottom: 14px; }

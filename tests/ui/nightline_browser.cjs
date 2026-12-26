@@ -130,7 +130,8 @@ const mission={mission_id:'nightline-mission',decision_id:decision.decision_id,t
   assert.equal(await page.evaluate(()=>state.discoveryMode),false);
   assert.equal(await page.locator('#discover-targets').isChecked(),false);
   assert.equal(await page.locator('#discovery-filters').isVisible(),false);
-  assert.match(await page.locator('#availability-selected-project').innerText(),/M42/);
+  if(await page.locator('#beginner-target-next').isVisible())await page.locator('#beginner-target-next').click();
+  assert.match(await page.locator('#availability-selected-project').textContent(),/M42/);
   assert.equal(await page.inputValue('#availability-start'),'2026-10-26T20:00');
   assert.equal(await page.inputValue('#availability-end'),'2026-10-26T22:00');
   await page.locator('input[name="availability-mode"][value="fixed_window"]').check();

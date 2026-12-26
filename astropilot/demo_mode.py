@@ -35,6 +35,14 @@ def context() -> dict:
             'provider': PROVIDER if _active else None}
 
 
+def demo_locations(name: str) -> list[dict]:
+    """Locality examples for the explicit, offline demonstration."""
+    if name.strip().casefold() not in {"saxon", "saxon, suisse", "saxon, valais"}:
+        return []
+    return [{"label": "Saxon — Canton du Valais — Suisse",
+             "latitude": 46.14937, "longitude": 7.17514}]
+
+
 def simulated_weather(lat: float, lon: float, zone_name: str):
     from decision.weather.weather_ingress import validate_weather_payload
     now = datetime.now(timezone.utc)

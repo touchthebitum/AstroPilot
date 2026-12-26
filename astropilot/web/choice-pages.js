@@ -17,8 +17,6 @@
  html[data-ui-mode="simple"][data-choice-phase="filters"] .availability-fields,
  html[data-ui-mode="simple"][data-choice-phase="filters"] .availability-actions,
  html[data-ui-mode="simple"][data-choice-phase="filters"] #availability-overnight-hint,
- html[data-ui-mode="simple"][data-choice-phase="filters"] #beginner-choice,
- html[data-ui-mode="simple"][data-choice-phase="hours"] #beginner-choice,
  html[data-ui-mode="simple"][data-choice-phase="hours"] #discovery-filters{display:none!important}
  html[data-ui-mode="simple"] #availability-step .step-intro, html[data-ui-mode="simple"] #availability-intro, html[data-ui-mode="simple"] #availability-save-confirmation{display:none}
  html[data-ui-mode="simple"] #availability-step #configuration-summary{display:none}
@@ -31,7 +29,8 @@
  function render(){
   const active=root.dataset.uiMode==='simple' && root.dataset.guidedView==='availability';
   const filters=!$('#discovery-filters').hidden;
-  root.dataset.choicePhase=active&&filters?phase:'';
+  const nextPhase=active&&filters?phase:'';
+  if(root.dataset.choicePhase!==nextPhase)root.dataset.choicePhase=nextPhase;
   next.hidden=!(active&&filters&&phase==='filters');back.hidden=!(active&&filters&&phase==='hours');
   if(active&&filters){const title=filters&&phase==='filters'?'Quel filtre utilisez-vous ?':'Quand souhaitez-vous observer ?';if($('#availability-title').textContent!==title)$('#availability-title').textContent=title;}
   const kicker=$('.availability-heading .state-kicker');

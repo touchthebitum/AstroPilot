@@ -54,7 +54,9 @@
         dialog.prepend(make("p", {class: "demo-dialog-note"}, "ESSAI FICTIF — MÉTÉO SIMULÉE. Aucune prévision réelle."));
       }
       for (const link of document.querySelectorAll('a[href*="open-meteo"]')) {
-        link.textContent = "Météo simulée pour cet essai — aucune prévision réelle";
+        link.textContent = link.closest("#site-options")
+          ? "Localités de démonstration"
+          : "Météo simulée pour cet essai — aucune prévision réelle";
         link.removeAttribute("href");
       }
     }
@@ -63,21 +65,6 @@
     demoBanner.textContent = "Le mode météo ne peut pas être vérifié. Actualisez la page avant de poursuivre.";
   });
 
-  const guide = make("aside", {id: "beginner-guide", "aria-label": "Les étapes de ma séance"});
-  guide.append(make("p", {class: "state-kicker"}, "Ma séance, pas à pas"));
-  const list = make("ol");
-  const names = ["Préparer", "Choisir", "Photographier", "Ajouter"];
-  const descriptions = ["Mon matériel et mes horaires", "Ma cible et son filtre", "Mon plan et mes prises de vue", "Mes photos après le tri"];
-  const steps = names.map((name, i) => {
-    const item = make("li");
-    item.append(make("span", {class: "beginner-number", "aria-hidden": "true"}, String(i + 1)),
-      make("strong", {}, name), make("small", {}, descriptions[i]));
-    list.append(item);
-    return item;
-  });
-  guide.append(list);
-  $("main.shell").prepend(guide);
-
   // Reuse the real discovery choice. No filter is inferred or confirmed here.
   const discovery = $("#discover-targets");
   const choice = make("fieldset", {id: "beginner-choice"});
@@ -85,43 +72,106 @@
   const discoverValue = "__nightmerit_discover__";
   const compareValue = "__nightmerit_compare_projects__";
 
-  const projectWrap = make("label", {id: "beginner-project-wrap"}, "Choisir une option");
+  const projectWrap = make("div", {id: "beginner-project-wrap"});
   const projectSelect = make("select", {id: "beginner-project", "aria-label": "Projet pour cette séance ou aide au choix de la cible"});
   projectWrap.append(projectSelect);
   choice.append(projectWrap);
   discovery.closest("label").after(choice);
-  async function selectPath(discover) {
-    if (state.requestingRecommendation || state.savingConfiguration || guardUnresolvedAcceptance()) return;
-    await setDiscoveryMode(discover);
-    refresh();
-  }
-  projectSelect.addEventListener("change", () => {
-    if (state.requestingRecommendation || state.savingConfiguration || guardUnresolvedAcceptance()) { refresh(); return; }
+  const availability = $("#availability-step");
+  const title = $("#availability-title");
+  const selectionSummary = make("p", {id: "beginner-selected-target", class: "field-note", hidden: ""});
+  title.after(selectionSummary);
+
+  let choosingTarget = true;
+  let pendingTarget = null;
+  let advancing = false;
+  let previousView;
+  let previousDiscovery = false;
+  const targetStep = () => availability.dataset.beginnerStep === "target";
+
+  async function continueToHours() {
+    if (advancing || state.requestingRecommendation || state.savingConfiguration || guardUnresolvedAcceptance()) return;
     const selected = projectSelect.value;
-    if (selected === discoverValue) { void selectPath(true); return; }
-    if (selected === compareValue) { void setProjectComparisonMode(); return; }
-    if (!Object.hasOwn(state.configuration?.projects || {}, selected)) { refresh(); return; }
-    state.selectedProjectId = selected;
-    void selectPath(false);
+    const knownProject = Object.hasOwn(state.configuration?.projects || {}, selected);
+    if (!knownProject && selected !== discoverValue && selected !== compareValue) {
+      showAvailabilityError("Choisissez un projet ou demandez de l’aide pour choisir une cible.");
+      projectSelect.focus();
+      return;
+    }
+    advancing = true;
+    const revision = state.viewRevision;
+    showAvailabilityError("");
+    try {
+      if (selected === discoverValue) {
+        if (!state.discoveryMode) await setDiscoveryMode(true);
+      } else if (selected === compareValue) {
+        if (!state.compareProjects) await setProjectComparisonMode();
+      } else if (selected !== state.selectedProjectId || state.discoveryMode || state.compareProjects) {
+        state.selectedProjectId = selected;
+        await setDiscoveryMode(false);
+        updateSelectedProjectContext();
+      }
+      if (state.viewRevision === revision && state.view === "availability" && simple()) {
+        choosingTarget = false;
+        pendingTarget = null;
+        refresh();
+        title.focus();
+      }
+    } finally {
+      advancing = false;
+      refresh();
+    }
+  }
+
+  const nextTarget = action("Continuer vers les horaires", continueToHours, true);
+  nextTarget.id = "beginner-target-next";
+  choice.after(nextTarget);
+  const backTarget = action("Retour au choix de la cible", () => {
+    if (guardUnresolvedAcceptance()) return;
+    choosingTarget = true;
+    showAvailabilityError("");
+    refresh();
+    title.focus();
+  });
+  backTarget.id = "beginner-target-back";
+  $("#discovery-filters").before(backTarget);
+
+  projectSelect.addEventListener("change", () => {
+    pendingTarget = projectSelect.value;
+    showAvailabilityError("");
+  });
+  $("#nav-tonight").addEventListener("click", () => {
+    if (state.view !== "availability" || hasUnresolvedAcceptance()) return;
+    pendingTarget = null;
+    choosingTarget = true;
+    refresh();
   });
   const context = make("p", {id: "beginner-context", class: "field-note"});
   const contextEdit = action("Modifier mon site ou mon matériel", () => $("#availability-edit-configuration").click());
   const contextBlock = make("details", {id: "beginner-context-details"});
   contextBlock.append(make("summary", {}, "Mon site et mon matériel"), context, contextEdit);
-  $("#availability-form").prepend(contextBlock);
+  const timing = $("#operational-timing");
+  const timingHome = timing.parentElement;
+  $(".availability-actions").before(contextBlock);
+
+  const projectProgress = $("#availability-selected-project");
+  const reason = $("#decision-reason");
+  const disclosureIds = ["site-options", "decision-extra", "terrain-extra", "mission-extra", "mission-weather-extra"];
+  const messageActions = ["message-create-project", "message-retry", "message-edit-availability",
+    "message-altitude-guidance", "message-discover-targets"].map(id => document.getElementById(id));
   $("#availability-form").addEventListener("submit", event => {
-    if (simple() && !state.discoveryMode && !state.compareProjects && !state.selectedProjectId) {
-      event.preventDefault(); event.stopImmediatePropagation();
-      showAvailabilityError("Choisissez un projet, « Quel projet avancer ce soir ? » ou « Aidez-moi à choisir une cible » dans la liste.");
-      projectSelect.focus();
-    }
+    if (!simple() || !targetStep()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void continueToHours();
   }, true);
 
   // Saved missions are an optional return path, not another primary form.
   const missionDetails = make("details", {id: "beginner-saved-missions"});
   missionDetails.append(make("summary", {}, "Retrouver un plan enregistré"));
-  $("#saved-mission-entry").before(missionDetails);
-  missionDetails.append($("#saved-mission-entry"));
+  const savedMission = $("#saved-mission-entry");
+  savedMission.before(missionDetails);
+  missionDetails.append(savedMission);
 
   // Keep the real session control, but give the finished-session path one next action.
   const tri = make("section", {id: "beginner-tri", class: "session-next-step"});
@@ -201,14 +251,29 @@
   let previousMode = null;
   function refresh() {
     const beginner = simple();
-    const stage = $("#photos-dialog").open ? 4 : ui.mission.open ? (currentSession()?.execution.status === "completed" ? 4 : 3)
-      : ["discovery", "recommendation", "loading_recommendation", "unresolved_acceptance"].includes(state.view) ? 2 : 1;
-    hide(guide, !beginner);
     document.body.classList.toggle("beginner-layout", beginner);
-    steps.forEach((item, i) => {
-      item.classList.toggle("active", i + 1 === stage);
-      if (i + 1 === stage) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
-    });
+    if (previousMode !== beginner) {
+      const timingTarget = beginner ? contextBlock : timingHome;
+      timingTarget.append(timing);
+      if (beginner) context.before(projectProgress);
+      else $("#availability-altitude-guidance").before(projectProgress);
+      if (beginner) $("#decision-extra-reason").append(reason);
+      else $("#acceptance-status").before(reason);
+      for (const id of disclosureIds) {
+        const disclosure = document.getElementById(id);
+        disclosure.open = !beginner;
+      }
+      if (beginner) $(".availability-actions").after(missionDetails);
+      else $(".availability-modes").before(missionDetails);
+      missionDetails.open = !beginner;
+      previousMode = beginner;
+    }
+    const primaryMessageAction = beginner ? messageActions.find(button => !button.hidden) : messageActions[0];
+    for (const button of messageActions) {
+      const primary = button === primaryMessageAction;
+      button.classList.toggle("primary-button", primary);
+      button.classList.toggle("secondary-button", !primary);
+    }
     for (const select of document.querySelectorAll("#ui-mode, #help-mode")) {
       setText(select.querySelector('[value="simple"]'), "Débutant");
       setText(select.querySelector('[value="pro"]'), "Avancé");
@@ -216,17 +281,11 @@
     hide(manualProject, !beginner);
     discoverProject.className = beginner ? "primary-button" : "secondary-button";
     setText(discoverProject, beginner ? "Aidez-moi à choisir une cible" : "Je ne sais pas quoi photographier");
-    setText(discoveryEntry.querySelector("p"), beginner
-      ? "Selon mon matériel, mes horaires et les conditions du ciel."
-      : "NightMerit peut rechercher une cible parmi celles prises en charge, selon votre matériel et vos horaires.");
-    hide(choice, !beginner);
+    hide(discoveryEntry.querySelector("p"), beginner);
     hide($("#compare-projects").closest("label"), beginner);
     hide(discovery.closest("label"), beginner);
     hide(contextBlock, !beginner);
     hide(followButton, !beginner);
-    hide(missionDetails, $("#saved-mission-entry").hidden);
-    if (previousMode !== beginner) missionDetails.open = !beginner;
-    previousMode = beginner;
     const configured = Boolean(state.configuration?.configured);
     const keys = Object.keys(state.configuration?.projects || {});
     const signature = JSON.stringify(keys);
@@ -236,15 +295,47 @@
         make("option", {value: discoverValue}, "Aidez-moi à choisir une cible"),
         ...(keys.length ? [make("option", {value: compareValue}, "Quel projet avancer ce soir ?")] : []));
       keys.forEach(key => projectSelect.append(make("option", {value: key}, readableTargetName(key))));
+      if (pendingTarget !== null && !Array.from(projectSelect.options).some(option => option.value === pendingTarget)) pendingTarget = null;
     }
+    const committed = state.compareProjects ? compareValue
+      : state.discoveryMode ? discoverValue : keys.includes(state.selectedProjectId) ? state.selectedProjectId : "";
+    if (state.view === "availability" && previousView !== state.view && ["projects", "loading_configuration"].includes(previousView)) {
+      pendingTarget = null;
+      choosingTarget = !state.discoveryMode;
+    }
+    if (state.discoveryMode && !previousDiscovery && !advancing) {
+      pendingTarget = null;
+      choosingTarget = false;
+    }
+    previousView = state.view;
+    previousDiscovery = state.discoveryMode;
+    const active = beginner && configured && state.view === "availability";
+    const selecting = active && !state.missionRecheck && (choosingTarget || !committed);
+    const phase = document.documentElement.dataset.choicePhase;
+    const step = !active ? "" : selecting ? "target" : phase === "filters" ? "filters" : "hours";
+    if (availability.dataset.beginnerStep !== step) availability.dataset.beginnerStep = step;
+    hide(choice, !selecting);
+    hide(nextTarget, !selecting);
+    hide(backTarget, !active || selecting || Boolean(state.missionRecheck));
+    hide(selectionSummary, step !== "hours" || Boolean(state.missionRecheck));
+    hide(missionDetails, savedMission.hidden || (active && !selecting));
     const busy = state.requestingRecommendation || state.savingConfiguration || hasUnresolvedAcceptance();
-    projectSelect.disabled = busy;
-    projectSelect.value = state.compareProjects ? compareValue : state.discoveryMode ? discoverValue : keys.includes(state.selectedProjectId) ? state.selectedProjectId : "";
+    projectSelect.disabled = busy || advancing;
+    nextTarget.disabled = busy || advancing;
+    backTarget.disabled = busy;
+    projectSelect.value = pendingTarget ?? committed;
+    if (step === "hours") {
+      setText(selectionSummary, state.compareProjects ? "Comparaison de vos projets"
+        : state.discoveryMode ? "Recherche d’une cible" : `Cible choisie · ${readableTargetName(state.selectedProjectId)}`);
+    }
     setText(context, [state.configuration?.site?.name, $("#review-equipment")?.textContent].filter(v => v && v !== "—").join(" · ") || "Votre configuration enregistrée sera utilisée.");
-    if (beginner && configured && state.view === "availability") {
-      setText($("#availability-title"), state.missionRecheck ? "Vérifier ma séance" : (document.documentElement.dataset.choicePhase === "filters" ? "Quel filtre utilisez-vous ?" : (document.documentElement.dataset.choicePhase === "hours" ? "Quand souhaitez-vous observer ?" : "Préparer ma séance")));
-      setText($("#availability-intro"), state.missionRecheck ? "Retrouvez ci-dessous les horaires de votre plan de séance." : "Choisissez un projet, comparez vos projets en cours ou demandez une cible, puis indiquez vos horaires.");
-      setText(ui.recommendationSubmit, state.compareProjects ? "Quel projet avancer ce soir ?" : state.discoveryMode ? "Chercher quoi photographier" : "Vérifier mon projet");
+    if (active) {
+      setText(title, state.missionRecheck ? "Vérifier ma séance"
+        : selecting ? "Que souhaitez-vous photographier ?"
+        : step === "filters" ? "Quel filtre utilisez-vous ?" : "Quand souhaitez-vous observer ?");
+      setText(ui.recommendationSubmit, state.missionRecheck ? "Vérifier les conditions sur ce créneau"
+        : state.compareProjects ? "Quel projet avancer ce soir ?"
+        : state.discoveryMode ? "Chercher quoi photographier" : "Vérifier mon projet");
     }
     refreshSearchResumeAction();
     const session = currentSession();
@@ -272,7 +363,7 @@
     requestAnimationFrame(() => { scheduled = false; refresh(); });
   }
   new MutationObserver(schedule).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open"]});
-  new MutationObserver(schedule).observe(document.documentElement, {attributes: true, attributeFilter: ["data-ui-mode", "data-guided-view"]});
+  new MutationObserver(schedule).observe(document.documentElement, {attributes: true, attributeFilter: ["data-ui-mode", "data-guided-view", "data-choice-phase"]});
   document.addEventListener("change", schedule);
   document.addEventListener("close", schedule, true);
   refresh();

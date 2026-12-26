@@ -59,7 +59,10 @@ const base={status:'available',decision_id:'summary-fictitious',catalog_key:'Ros
    await page.evaluate(async ({config,mode})=>{
     applyUiMode(mode);state.configuration=structuredClone(config);state.configurationDraft=draftFromConfiguration(state.configuration);state.selectedProjectId=null;state.acceptedMission=null;state.savedMissions=[];state.currentDecision=null;state.pendingAcceptanceAttempt=null;state.acceptanceBlocked=false;await setDiscoveryMode(false);setView('availability');
    },{config,mode});
-   if(mode==='simple')await page.locator('#beginner-project').selectOption('__nightmerit_compare_projects__');else await page.locator('#compare-projects').check();
+   if(mode==='simple'){
+     await page.locator('#beginner-project').selectOption('__nightmerit_compare_projects__');
+     await page.locator('#beginner-target-next').click();
+   } else await page.locator('#compare-projects').check();
    await page.locator('input[name="availability-mode"][value="all_night"]').check();
    await page.locator('#request-recommendation').click();await box.waitFor();
    const before=await protectedSnapshot(),count=writes.length;

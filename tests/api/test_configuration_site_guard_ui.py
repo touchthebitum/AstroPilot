@@ -437,3 +437,73 @@ function showMessage() {}
     result = run_with_time_authority([node, '-e', harness + helpers + checks], capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == 'all-generation-scenarios-completed', 'Harness did not finish all awaited scenarios'
+
+
+def test_first_configuration_retry_resumes_the_filter_step():
+    node = shutil.which('node')
+    if node is None:
+        pytest.skip('Node is required for the configuration retry harness')
+    source = SCRIPT.read_text()
+    save = source[source.index('async function saveConfiguration('):source.index('const availabilityFieldsByMode')]
+    compare = source[source.index('function configurationDraftMatchesSaved('):source.index('function prepareGuidedSession(')]
+    harness = r'''
+const assert = require('node:assert/strict');
+const draft = {site:{name:'Saxon', latitude:46.14937, longitude:7.17514, bortle:5},
+  equipment:{preset_id:'samyang_183'}, projects:{}};
+const state = {view:'equipment', configurationDraft:draft, configuration:null};
+const button = {}, document = {querySelector: () => button};
+const requests = [];
+let replies = [], continued = 0, conflicts = 0, message;
+const saved = {...draft, configured:true, profile_revision:1};
+const afterSave = async () => { continued++; };
+function beginConfigurationOperation() { return 1; }
+function configurationOperationIsCurrent() { return true; }
+function configurationOwnsNavigation() { return true; }
+function finishConfigurationOperation() {}
+function showFormError(value) { message = value; }
+function setView(view) { state.view = view; }
+function draftFromConfiguration(configuration) { return configuration; }
+function configurationPayload() { return draft; }
+function installCurrentConfiguration(configuration) { state.configuration = configuration; }
+async function loadConfiguration({afterConflict}) { assert(afterConflict); conflicts++; setView('review'); }
+async function fetch(url, options) {
+  requests.push({url, method: options.method || 'GET'});
+  const reply = replies.shift();
+  if (reply instanceof Error) throw reply;
+  return reply;
+}
+const response = (status, payload) => ({ok: status === 200, status, json: async () => payload});
+const conflict = response(409, {detail:{code:'configuration_revision_conflict'}});
+
+(async () => {
+  replies = [new TypeError('offline')];
+  await saveConfiguration({afterSave});
+  assert.equal(state.view, 'equipment');
+  assert.equal(state.configurationDraft, draft);
+  assert.match(message, /Continuer vers les filtres/);
+  assert.equal(continued, 0);
+  assert.equal(state.savingConfiguration, false);
+
+  replies = [response(200, saved)];
+  await saveConfiguration({afterSave});
+  assert.equal(continued, 1);
+  assert.equal(state.configuration, saved);
+
+  // The original PUT committed but its response did not reach the browser.
+  state.configuration = null;
+  replies = [conflict, response(200, saved)];
+  await saveConfiguration({afterSave});
+  assert.equal(continued, 2);
+  assert.deepEqual(requests.slice(-2).map(request => request.method), ['PUT', 'GET']);
+
+  // A different configuration belongs to the ordinary conflict flow.
+  state.configuration = null;
+  replies = [conflict, response(200, {...saved, site:{...saved.site, name:'Autre site'}})];
+  await saveConfiguration({afterSave});
+  assert.equal(conflicts, 1);
+  assert.equal(continued, 2);
+})().catch(error => {console.error(error);process.exitCode = 1;});
+'''
+    result = run_with_time_authority([node, '-'], input=save + compare + harness,
+                                    text=True, capture_output=True, timeout=20)
+    assert result.returncode == 0, result.stderr

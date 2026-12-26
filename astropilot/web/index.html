@@ -143,29 +143,35 @@
           </label>
           <button class="secondary-button" id="location-search" type="button">Rechercher ce lieu</button>
           <p id="location-status" class="field-note" aria-live="polite"></p>
+          <button class="secondary-button" id="location-manual" type="button" hidden>Saisir les coordonnées</button>
           <div id="location-results"></div>
-          <small>Choisissez votre localité pour ajouter ses coordonnées approximatives. Le nom ci-dessous reste libre : Maison, Jardin… Recherche fournie par <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo / GeoNames</a>.</small>
-          <div class="geolocation-row">
-            <button class="secondary-button" id="use-geolocation" type="button">Utiliser ma position</button>
-            <p id="geolocation-message" class="field-note" aria-live="polite"></p>
-          </div>
-          <div class="form-grid two-columns">
-            <label class="field full-width" for="site-name">
-              <span>Nom à donner à ce lieu</span>
-              <input id="site-name" name="site-name" type="text" autocomplete="organization" required>
-            </label>
-            <details class="full-width"><summary>Saisir les coordonnées manuellement</summary><div class="form-grid two-columns">
-            <label class="field" for="site-latitude">
-              <span>Latitude</span>
-              <input id="site-latitude" name="site-latitude" type="number" min="-90" max="90" step="any" inputmode="decimal" required>
-            </label>
-            <label class="field" for="site-longitude">
-              <span>Longitude</span>
-              <input id="site-longitude" name="site-longitude" type="number" min="-180" max="180" step="any" inputmode="decimal" required>
-            </label>
-            </div></details>
+          <details id="site-options" open>
+            <summary>Autres options pour mon lieu</summary>
+            <small>Choisissez votre localité pour ajouter ses coordonnées approximatives. Le nom ci-dessous reste libre : Maison, Jardin… Recherche fournie par <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo / GeoNames</a>.</small>
+            <div class="geolocation-row">
+              <button class="secondary-button" id="use-geolocation" type="button">Utiliser ma position</button>
+              <p id="geolocation-message" class="field-note" aria-live="polite"></p>
+            </div>
+            <div class="form-grid two-columns">
+              <label class="field full-width" for="site-name">
+                <span>Nom à donner à ce lieu</span>
+                <input id="site-name" name="site-name" type="text" autocomplete="organization" required>
+              </label>
+              <details class="full-width"><summary>Saisir les coordonnées manuellement</summary><div class="form-grid two-columns">
+              <label class="field" for="site-latitude">
+                <span>Latitude</span>
+                <input id="site-latitude" name="site-latitude" type="number" min="-90" max="90" step="any" inputmode="decimal" required>
+              </label>
+              <label class="field" for="site-longitude">
+                <span>Longitude</span>
+                <input id="site-longitude" name="site-longitude" type="number" min="-180" max="180" step="any" inputmode="decimal" required>
+              </label>
+              </div></details>
+            </div>
+          </details>
+          <div class="form-grid">
             <label class="field full-width" for="site-bortle">
-              <span>Pollution lumineuse / qualité du ciel (Bortle)</span>
+              <span data-simple-text="Qualité du ciel (Bortle)" data-pro-text="Pollution lumineuse / qualité du ciel (Bortle)">Pollution lumineuse / qualité du ciel (Bortle)</span>
               <input id="site-bortle" name="site-bortle" type="number" min="1" max="9" step="1" inputmode="numeric" required>
               <small>Cette échelle décrit la pollution lumineuse : 1 = ciel très sombre ; 9 = centre-ville très lumineux.</small><details class="bortle-help"><summary>Comment choisir si je débute ?</summary><p>Il s’agit de la luminosité habituelle du ciel causée par les éclairages, pas des nuages de ce soir. N’indiquez pas une valeur au hasard : faites confirmer la classe de votre lieu par un club d’astronomie ou une carte de pollution lumineuse avant de continuer.</p></details>
               <small id="legacy-bortle-note" hidden>Pour ce profil historique, confirmez cette valeur avant toute recommandation.</small>
@@ -507,94 +513,102 @@
 
         </section>
 
-        <details id="decision-metrics" class="decision-details" data-mode-disclosure>
-          <summary>Score, fiabilité et détails de prise de vue</summary>
-          <p class="metric-note" id="filter-detail"></p>
-          <div id="recommendation-confidence" class="recommendation-reliability" hidden aria-labelledby="recommendation-confidence-label">
-            <span id="recommendation-confidence-label">Fiabilité de la recommandation</span>
-            <strong id="recommendation-confidence-value"></strong>
+        <details id="decision-extra" class="beginner-disclosure" open>
+          <summary>Voir les détails</summary>
+          <div id="decision-extra-reason"></div>
+          <details id="decision-metrics" class="decision-details" data-mode-disclosure>
+            <summary>Score, fiabilité et détails de prise de vue</summary>
+            <p class="metric-note" id="filter-detail"></p>
+            <div id="recommendation-confidence" class="recommendation-reliability" hidden aria-labelledby="recommendation-confidence-label">
+              <span id="recommendation-confidence-label">Fiabilité de la recommandation</span>
+              <strong id="recommendation-confidence-value"></strong>
+            </div>
+            <section class="quality-panel" aria-labelledby="quality-title">
+              <div class="quality-score">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="quality-track" cx="60" cy="60" r="48"/>
+                  <circle class="quality-progress" id="quality-progress" cx="60" cy="60" r="48"/>
+                </svg>
+                <div><strong id="quality-score">—</strong><span>/100</span></div>
+              </div>
+              <div class="quality-copy">
+                <p class="metric-label">Indice de qualité astronomique</p>
+                <h3 id="quality-title">Qualité du ciel</h3>
+                <p id="quality-summary">—</p>
+              </div>
+              <div class="limiting-factor">
+                <span>Facteur limitant</span>
+                <strong id="limiting-factor">—</strong>
+              </div>
+            </section>
+
+          </details>
+
+          <div class="insight-grid">
+            <details class="insights" data-mode-disclosure>
+              <summary id="insights-title">Pourquoi cette décision — détails</summary>
+              <ul id="insights-list"></ul>
+            </details>
+            <section class="risks" aria-labelledby="risks-title">
+              <div class="section-heading">
+                <span class="heading-icon caution" aria-hidden="true">!</span>
+                <h3 id="risks-title">À garder en tête</h3>
+              </div>
+              <ul id="risks-list"></ul>
+            </section>
           </div>
-          <section class="quality-panel" aria-labelledby="quality-title">
-            <div class="quality-score">
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="quality-track" cx="60" cy="60" r="48"/>
-                <circle class="quality-progress" id="quality-progress" cx="60" cy="60" r="48"/>
-              </svg>
-              <div><strong id="quality-score">—</strong><span>/100</span></div>
+
+          <section class="alternatives-panel" id="alternatives-section" aria-labelledby="alternatives-title" hidden>
+            <div class="section-heading">
+              <span class="heading-icon alternative" aria-hidden="true">↗</span>
+              <div>
+                <p class="metric-label">Autres options exploitables</p>
+                <h3 id="alternatives-title">Alternatives pour cette nuit</h3>
+              </div>
             </div>
-            <div class="quality-copy">
-              <p class="metric-label">Indice de qualité astronomique</p>
-              <h3 id="quality-title">Qualité du ciel</h3>
-              <p id="quality-summary">—</p>
+            <div class="alternatives-list" id="alternatives-list"></div>
+          </section>
+
+          <section class="weather-trust-panel" id="weather-trust" aria-labelledby="classic-weather-title">
+            <div class="weather-trust-heading">
+              <div>
+                <p class="metric-label" id="weather-context-label">Confiance météo</p>
+                <h3 id="classic-weather-title">Données utilisées pour cette décision</h3>
+              </div>
+              <span class="trust-badge" id="classic-weather-status">À confirmer</span>
             </div>
-            <div class="limiting-factor">
-              <span>Facteur limitant</span>
-              <strong id="limiting-factor">—</strong>
+            <dl class="weather-trust-grid">
+              <div data-pro-only><dt>Source</dt><dd id="classic-weather-provider">—</dd></div>
+              <div><dt>Fraîcheur météo</dt><dd id="classic-weather-age">—</dd></div>
+              <div data-pro-only><dt>Récupération</dt><dd id="classic-weather-retrieved">—</dd></div>
+              <div><dt>Période couverte</dt><dd id="classic-weather-coverage">—</dd></div>
+            </dl>
+            <p class="weather-trust-note" id="classic-weather-timezone">Fuseau du site non disponible.</p>
+            <div class="local-weather-explanation" id="local-weather-explanation">
+              <p>La température et l’humidité prévues peuvent différer des conditions sur votre site.</p>
+              <details>
+                <summary>Comment lire ces prévisions</summary>
+                <p>Ces valeurs sont des estimations. Consultez les observations locales récentes lorsqu’elles sont disponibles. La température et l’humidité ne suffisent pas, à elles seules, à garantir la qualité du ciel pour votre séance.</p>
+              </details>
             </div>
           </section>
 
         </details>
-
-        <div class="insight-grid">
-          <details class="insights" data-mode-disclosure>
-            <summary id="insights-title">Pourquoi cette décision — détails</summary>
-            <ul id="insights-list"></ul>
-          </details>
-          <section class="risks" aria-labelledby="risks-title">
-            <div class="section-heading">
-              <span class="heading-icon caution" aria-hidden="true">!</span>
-              <h3 id="risks-title">À garder en tête</h3>
-            </div>
-            <ul id="risks-list"></ul>
-          </section>
-        </div>
-
-        <section class="alternatives-panel" id="alternatives-section" aria-labelledby="alternatives-title" hidden>
-          <div class="section-heading">
-            <span class="heading-icon alternative" aria-hidden="true">↗</span>
-            <div>
-              <p class="metric-label">Autres options exploitables</p>
-              <h3 id="alternatives-title">Alternatives pour cette nuit</h3>
-            </div>
-          </div>
-          <div class="alternatives-list" id="alternatives-list"></div>
-        </section>
-
-        <section class="weather-trust-panel" id="weather-trust" aria-labelledby="classic-weather-title">
-          <div class="weather-trust-heading">
-            <div>
-              <p class="metric-label" id="weather-context-label">Confiance météo</p>
-              <h3 id="classic-weather-title">Données utilisées pour cette décision</h3>
-            </div>
-            <span class="trust-badge" id="classic-weather-status">À confirmer</span>
-          </div>
-          <dl class="weather-trust-grid">
-            <div data-pro-only><dt>Source</dt><dd id="classic-weather-provider">—</dd></div>
-            <div><dt>Fraîcheur météo</dt><dd id="classic-weather-age">—</dd></div>
-            <div data-pro-only><dt>Récupération</dt><dd id="classic-weather-retrieved">—</dd></div>
-            <div><dt>Période couverte</dt><dd id="classic-weather-coverage">—</dd></div>
-          </dl>
-          <p class="weather-trust-note" id="classic-weather-timezone">Fuseau du site non disponible.</p>
-          <div class="local-weather-explanation" id="local-weather-explanation">
-            <p>La température et l’humidité prévues peuvent différer des conditions sur votre site.</p>
-            <details>
-              <summary>Comment lire ces prévisions</summary>
-              <p>Ces valeurs sont des estimations. Consultez les observations locales récentes lorsqu’elles sont disponibles. La température et l’humidité ne suffisent pas, à elles seules, à garantir la qualité du ciel pour votre séance.</p>
-            </details>
-          </div>
-        </section>
-
       </article>
 
-      <section id="terrain" class="compact-actions-section" aria-labelledby="terrain-title">
-        <h2 id="terrain-title">Terrain</h2>
-        <div class="terrain-actions">
-          <button class="secondary-button" id="add-field-observation-message" type="button" hidden>Ajouter une observation terrain</button>
-          <button class="secondary-button" id="add-field-observation-decision" type="button" hidden>Ajouter une observation terrain</button>
-          <button class="secondary-button" id="outcome-reopen" type="button">Mes observations</button>
-        </div>
-        <p id="recent-observations-message" role="status" hidden></p>
-      </section>
+      <details id="terrain-extra" class="beginner-disclosure" open>
+        <summary>Observations sur place</summary>
+        <section id="terrain" class="compact-actions-section" aria-labelledby="terrain-title">
+          <h2 id="terrain-title">Terrain</h2>
+          <div class="terrain-actions">
+            <button class="secondary-button" id="add-field-observation-message" type="button" hidden>Ajouter une observation terrain</button>
+            <button class="secondary-button" id="add-field-observation-decision" type="button" hidden>Ajouter une observation terrain</button>
+            <button class="secondary-button" id="outcome-reopen" type="button">Mes observations</button>
+          </div>
+          <p id="recent-observations-message" role="status" hidden></p>
+        </section>
+
+      </details>
 
       <dialog class="mission-dialog" id="mission-dialog" aria-labelledby="mission-title">
         <div class="mission-surface">
@@ -626,32 +640,39 @@
 
           <section class="mission-section session-panel" aria-label="Vérifier les conditions">
             <p id="mission-weather-status" role="status" aria-live="polite"></p>
-            <p id="mission-weather-collection" class="hint"></p>
             <button class="secondary-button" id="mission-check-conditions" type="button">Vérifier les conditions avant de commencer</button>
-            <small>Relance une analyse pour ce projet et les horaires du plan de séance. Ne démarre aucune prise de vue.</small>
+            <details id="mission-weather-extra" class="beginner-disclosure" open>
+              <summary>Détails de la vérification météo</summary>
+              <p id="mission-weather-collection" class="hint"></p>
+              <small>Relance une analyse pour ce projet et les horaires du plan de séance. Ne démarre aucune prise de vue.</small>
+            </details>
           </section>
 
-          <div class="mission-columns">
-            <section class="mission-section" aria-labelledby="setup-title">
-              <div class="mission-section-heading">
-                <span aria-hidden="true">01</span>
-                <h3 id="setup-title">Préparer la configuration</h3>
-              </div>
-              <ul class="setup-list" id="mission-equipment"></ul>
-              <div class="filter-callout" id="mission-filter-wrap">
-                <span>Filtre</span>
-                <strong id="mission-filter">—</strong>
-              </div>
-            </section>
+          <details id="mission-extra" class="beginner-disclosure" open>
+            <summary>Matériel et déroulé de la nuit</summary>
+            <div class="mission-columns">
+              <section class="mission-section" aria-labelledby="setup-title">
+                <div class="mission-section-heading">
+                  <span aria-hidden="true">01</span>
+                  <h3 id="setup-title">Préparer la configuration</h3>
+                </div>
+                <ul class="setup-list" id="mission-equipment"></ul>
+                <div class="filter-callout" id="mission-filter-wrap">
+                  <span>Filtre</span>
+                  <strong id="mission-filter">—</strong>
+                </div>
+              </section>
 
-            <section class="mission-section" aria-labelledby="plan-title">
-              <div class="mission-section-heading">
-                <span aria-hidden="true">02</span>
-                <h3 id="plan-title">Suivre le plan de nuit</h3>
-              </div>
-              <ol class="mission-timeline" id="mission-tasks"></ol>
-            </section>
-          </div>
+              <section class="mission-section" aria-labelledby="plan-title">
+                <div class="mission-section-heading">
+                  <span aria-hidden="true">02</span>
+                  <h3 id="plan-title">Suivre le plan de nuit</h3>
+                </div>
+                <ol class="mission-timeline" id="mission-tasks"></ol>
+              </section>
+            </div>
+
+          </details>
 
           <section class="mission-section session-panel" aria-labelledby="session-title">
             <h3 id="session-title">Session d’imagerie</h3>
@@ -1071,7 +1092,7 @@
       </nav>
       <div id="help-content" tabindex="0" aria-label="Contenu du guide"></div>
     </dialog>
-  <script src="/ui/choice-pages.js?v=beginner-clarity-20261108" defer></script><script src="/ui/goal-guidance.js" defer></script><script src="/ui/filter-inventory.js?v=refusal-summary-20261110-1" defer></script>
-  <script src="/ui/project-pages.js" defer></script><script src="/ui/location-search.js" defer></script>
+  <script src="/ui/choice-pages.js?v=__ASTROPILOT_ASSET_TOKEN__" defer></script><script src="/ui/goal-guidance.js?v=__ASTROPILOT_ASSET_TOKEN__" defer></script><script src="/ui/filter-inventory.js?v=refusal-summary-20261110-1" defer></script>
+  <script src="/ui/project-pages.js?v=retour-cible-b1" defer></script><script src="/ui/location-search.js?v=__ASTROPILOT_ASSET_TOKEN__" defer></script>
 </body>
 </html>

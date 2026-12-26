@@ -48,7 +48,21 @@
   page='review';$('#project-create-feedback').textContent='';render();title.focus();
  }catch(error){fail(error);}});
  edit.addEventListener('click',()=>{consent.checked=false;page='prior';render();title.focus();});
- const cancel=document.createElement('button');cancel.id='project-choice-cancel';cancel.type='button';cancel.className='secondary-button';cancel.textContent='Retour à mes projets';$('#project-add').after(cancel);cancel.addEventListener('click',()=>{clearPrior();page='duration';$('#project-create').open=false;render();$('#projects-title').focus();});
+ const cancel=document.createElement('button');cancel.id='project-choice-cancel';cancel.type='button';cancel.className='secondary-button';$('#project-add').after(cancel);
+ cancel.addEventListener('click', () => {
+  const select = $('#project-template');
+  const changingTarget = page === 'duration' && Boolean(select.value);
+  const feedback = $('#project-create-feedback');
+  feedback.classList.remove('error', 'confirmation-success');
+  feedback.textContent = '';
+  clearPrior();
+  select.value = '';
+  select.dispatchEvent(new Event('change', {bubbles:true}));
+  if (!changingTarget) $('#project-create').open = false;
+  render();
+  if (changingTarget) select.focus();
+  else $('#projects-title').focus();
+ });
  const style=document.createElement('style');style.textContent=`
  html[data-ui-mode="simple"][data-project-page="duration"] #simple-projects,
  html[data-ui-mode="simple"][data-project-page="images"] #simple-projects,
@@ -109,6 +123,8 @@
   note.hidden=!simple||page!=='duration'||!current;
   prior.hidden=!simple||page!=='prior';summary.hidden=!simple||page!=='review';
   next.hidden=!simple||page!=='duration';back.hidden=!simple||!['images','prior','review'].includes(page);existing.hidden=!simple||page!=='images';
+  const cancelLabel = page === 'duration' && current ? 'Changer de cible' : 'Retour à mes projets';
+  if (cancel.textContent !== cancelLabel) cancel.textContent = cancelLabel;
  }
  next.addEventListener('click',()=>{
   const rows=[...document.querySelectorAll('#project-new-intents fieldset[data-new-intent-id]')];
